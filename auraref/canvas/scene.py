@@ -24,6 +24,7 @@ from auraref.canvas.items import (
     TextNoteItem,
 )
 from auraref.core.models import ColorSwatch, LayerData, MAIN_LAYER_ID, new_id
+from auraref.i18n import tr
 from auraref.theme import Palette, qcolor
 
 
@@ -68,7 +69,7 @@ class RefScene(QGraphicsScene):
 
         self.undo_stack = QUndoStack(self)
         self.layers: List[LayerData] = [
-            LayerData(layer_id=MAIN_LAYER_ID, name="Доска", is_main=True, order=0, color="#7C9CFF")
+            LayerData(layer_id=MAIN_LAYER_ID, name=tr("default_board_name"), is_main=True, order=0, color="#7C9CFF")
         ]
         self.active_layer_id: str = MAIN_LAYER_ID
         self.groups: Dict[str, GroupData] = {}
@@ -120,7 +121,7 @@ class RefScene(QGraphicsScene):
     def create_layer(self, name: Optional[str] = None, color: Optional[str] = None) -> LayerData:
         idx = len(self.layers)
         if not name:
-            name = f"Доска {idx + 1}"
+            name = tr("default_board_numbered", n=idx + 1)
         if not color:
             # Skip index 1 (Cobalt) right after default blue main board so adjacent boards look distinct
             _, color = Palette.FRAME_COLORS[(idx + 1) % len(Palette.FRAME_COLORS)]
@@ -394,10 +395,10 @@ class RefScene(QGraphicsScene):
     def group_selected(self, name: Optional[str] = None) -> Optional[GroupData]:
         selected = [it for it in self.selected_board_items() if not isinstance(it, FrameItem)]
         if len(selected) < 2:
-            self.toastRequested.emit("Выберите минимум 2 элемента для группировки", "info")
+            self.toastRequested.emit(tr("toast_need_2_group"), "info")
             return None
         gid = new_id("grp")
-        gname = name or f"Группа {len(self.groups) + 1}"
+        gname = name or tr("default_group_numbered", n=len(self.groups) + 1)
         layer_id = selected[0].layer_id
         parent_fid = next((it.parent_frame_id for it in selected if it.parent_frame_id), None)
         grp = GroupData(group_id=gid, name=gname, layer_id=layer_id, parent_frame_id=parent_fid)
@@ -405,7 +406,7 @@ class RefScene(QGraphicsScene):
         from auraref.core.commands import GroupItemsCommand
 
         self.undo_stack.push(GroupItemsCommand(self, grp, selected))
-        self.toastRequested.emit(f"Создана {gname} ({len(selected)} эл.)", "success")
+        self.toastRequested.emit(tr("toast_group_created", name=gname, count=len(selected)), "success")
         return grp
 
     def ungroup_selected(self):
@@ -416,7 +417,7 @@ class RefScene(QGraphicsScene):
         from auraref.core.commands import UngroupItemsCommand
 
         self.undo_stack.push(UngroupItemsCommand(self, list(gids)))
-        self.toastRequested.emit("Группа расформирована", "info")
+        self.toastRequested.emit(tr("toast_group_ungrouped"), "info")
 
     def _cleanup_empty_groups(self):
         active_gids = {it.group_id for it in self.items_by_id.values() if it.group_id}
@@ -522,7 +523,7 @@ class RefScene(QGraphicsScene):
     def copy_swatch_to_clipboard(self, swatch: ColorSwatch, as_rgb: bool = False):
         text = swatch.rgb_str if as_rgb else swatch.hex_color.upper()
         QGuiApplication.clipboard().setText(text)
-        self.toastRequested.emit(f"Скопировано: {text}", "color")
+        self.toastRequested.emit(tr("toast_copied", text=text), "color")
 
     # ------------------------------------------------------------------
     # Mass Operations (BeeRef Parity)
@@ -532,7 +533,7 @@ class RefScene(QGraphicsScene):
         if len(items) < 2:
             items = [it for it in self.items_by_id.values() if isinstance(it, ReferenceImageItem) and it.isVisible() and not it.locked]
         if len(items) < 2:
-            self.toastRequested.emit("Нужно минимум 2 элемента для выравнивания", "info")
+            self.toastRequested.emit(tr("toast_need_2_arrange"), "info")
             return
 
         fn_map = {
@@ -556,12 +557,12 @@ class RefScene(QGraphicsScene):
         from auraref.core.commands import TransformItemsCommand
 
         self.undo_stack.push(TransformItemsCommand(self, old_states, new_states, f"Arrange ({mode})"))
-        self.toastRequested.emit("Референсы упорядочены", "success")
+        self.toastRequested.emit(tr("toast_arranged"), "success")
 
     def normalize_selected(self, mode: str = "height"):
         items = [it for it in self.selected_board_items() if isinstance(it, ReferenceImageItem) and not it.locked]
         if len(items) < 2:
-            self.toastRequested.emit("Выберите минимум 2 изображения для нормализации", "info")
+            self.toastRequested.emit(tr("toast_need_2_norm"), "info")
             return
         scales = compute_normalize_scales(items, mode=mode)
         if not scales:
@@ -577,7 +578,7 @@ class RefScene(QGraphicsScene):
         from auraref.core.commands import TransformItemsCommand
 
         self.undo_stack.push(TransformItemsCommand(self, old_states, new_states, f"Normalize {mode}"))
-        self.toastRequested.emit(f"Размер нормализован ({mode})", "success")
+        self.toastRequested.emit(tr("toast_normalized", mode=mode), "success")
 
     def content_bounding_rect(self) -> QRectF:
         rect = QRectF()
@@ -594,7 +595,7 @@ class RefScene(QGraphicsScene):
         self.items_by_id.clear()
         self.groups.clear()
         self.layers = [
-            LayerData(layer_id=MAIN_LAYER_ID, name="Доска", is_main=True, order=0, color="#7C9CFF")
+            LayerData(layer_id=MAIN_LAYER_ID, name=tr("default_board_name"), is_main=True, order=0, color="#7C9CFF")
         ]
         self.active_layer_id = MAIN_LAYER_ID
         self._z_counter = 1.0

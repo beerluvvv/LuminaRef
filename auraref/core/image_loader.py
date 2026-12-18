@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 from PyQt6.QtCore import QObject, QRunnable, pyqtSignal
 
 from auraref.core.mime_parser import expand_highres_candidates, infer_referer
+from auraref.i18n import tr
 from auraref.core.models import ColorSwatch, LoadedImageResult
 
 CHROME_UA = (
@@ -314,7 +315,7 @@ def fetch_image_from_candidates(
                         for ex_url in extracted:
                             if ex_url not in visited:
                                 expanded_queue.append(ex_url)
-                        last_error = "Не найдена картинка по этой ссылке (проверьте, что пин открыт)"
+                        last_error = tr("err_pin_not_found")
                         break
 
                     # Try decoding image bytes directly via Pillow (supports WebP, PNG, JPG, GIF, etc.)

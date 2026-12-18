@@ -41,6 +41,7 @@ from auraref.canvas.items import (
 from auraref.canvas.scene import RefScene
 from auraref.canvas.view import RefView, ToolMode
 from auraref.core.models import ColorSwatch, LayerData
+from auraref.i18n import tr
 from auraref.theme import Palette, qcolor
 from auraref.ui import icons
 
@@ -125,26 +126,26 @@ class LayersPanel(QWidget):
         # Header actions row
         top_row = QHBoxLayout()
         top_row.setSpacing(4)
-        lbl = QLabel("ДОСКИ И ИЕРАРХИЯ")
+        lbl = QLabel(tr("sec_boards_hierarchy"))
         lbl.setObjectName("SectionTitle")
         top_row.addWidget(lbl)
         top_row.addStretch()
 
         self.btn_add_layer = QToolButton()
         self.btn_add_layer.setIcon(icons.icon_plus())
-        self.btn_add_layer.setToolTip("Создать новую доску")
+        self.btn_add_layer.setToolTip(tr("tip_create_board"))
         self.btn_add_layer.clicked.connect(self._create_layer)
         top_row.addWidget(self.btn_add_layer)
 
         self.btn_add_frame = QToolButton()
         self.btn_add_frame.setIcon(icons.icon_frame())
-        self.btn_add_frame.setToolTip("Создать фрейм (F) или обернуть выделение (Ctrl+Alt+G)")
+        self.btn_add_frame.setToolTip(tr("tip_create_frame"))
         self.btn_add_frame.clicked.connect(self._create_or_wrap_frame)
         top_row.addWidget(self.btn_add_frame)
 
         self.btn_group = QToolButton()
         self.btn_group.setIcon(icons.icon_group())
-        self.btn_group.setToolTip("Сгруппировать выделенные (Ctrl+G)")
+        self.btn_group.setToolTip(tr("tip_group_selected"))
         self.btn_group.clicked.connect(lambda: self.scene.group_selected())
         top_row.addWidget(self.btn_group)
 
@@ -166,27 +167,27 @@ class LayersPanel(QWidget):
         bottom = QHBoxLayout()
         bottom.setSpacing(6)
 
-        btn_new_board = QPushButton("+ Новая доска")
+        btn_new_board = QPushButton(tr("btn_new_board"))
         btn_new_board.setObjectName("SubtleBtn")
-        btn_new_board.setToolTip("Создать новую доску (новое пустое пространство)")
+        btn_new_board.setToolTip(tr("tip_new_board_btn"))
         btn_new_board.clicked.connect(self._create_layer)
         bottom.addWidget(btn_new_board, 1)
 
         btn_up = QToolButton()
         btn_up.setText("↑")
-        btn_up.setToolTip("Поднять доску выше")
+        btn_up.setToolTip(tr("tip_board_up"))
         btn_up.clicked.connect(lambda: self.scene.move_layer_order(self.scene.active_layer_id, -1))
         bottom.addWidget(btn_up)
 
         btn_down = QToolButton()
         btn_down.setText("↓")
-        btn_down.setToolTip("Опустить доску ниже")
+        btn_down.setToolTip(tr("tip_board_down"))
         btn_down.clicked.connect(lambda: self.scene.move_layer_order(self.scene.active_layer_id, +1))
         bottom.addWidget(btn_down)
 
         btn_del = QToolButton()
         btn_del.setIcon(icons.icon_trash())
-        btn_del.setToolTip("Удалить активную доску (кроме Основной)")
+        btn_del.setToolTip(tr("tip_board_del"))
         btn_del.clicked.connect(self._delete_active_layer)
         bottom.addWidget(btn_del)
 
@@ -198,48 +199,53 @@ class LayersPanel(QWidget):
 
     def _create_layer(self):
         name, ok = QInputDialog.getText(
-            self, "Создать новую доску", "Название новой доски:", text=f"Доска {len(self.scene.layers) + 1}"
+            self,
+            tr("dlg_create_board_title"),
+            tr("dlg_create_board_label"),
+            text=tr("default_board_numbered", n=len(self.scene.layers) + 1),
         )
         if ok and name.strip():
             self.scene.create_layer(name.strip())
-            self.scene.toastRequested.emit(f"Создана и открыта доска «{name.strip()}»", "success")
+            self.scene.toastRequested.emit(tr("toast_board_created", name=name.strip()), "success")
 
     def _create_or_wrap_frame(self):
         if self.scene.selected_board_items():
-            self.scene.wrap_selection_in_frame(title=f"Фрейм {sum(1 for i in self.scene.items_by_id.values() if isinstance(i, FrameItem)) + 1}")
+            self.scene.wrap_selection_in_frame(
+                title=tr("default_frame_numbered", n=sum(1 for i in self.scene.items_by_id.values() if isinstance(i, FrameItem)) + 1)
+            )
         else:
             self.view.set_tool(ToolMode.FRAME)
-            self.scene.toastRequested.emit("Протяните на холсте, чтобы нарисовать фрейм", "info")
+            self.scene.toastRequested.emit(tr("toast_drag_frame"), "info")
 
     def _move_selected_to_active_layer(self):
         sel = self.scene.selected_board_items()
         if not sel:
-            self.scene.toastRequested.emit("Сначала выберите элементы на холсте", "info")
+            self.scene.toastRequested.emit(tr("toast_select_first"), "info")
             return
         lyr = self.scene.active_layer()
         self.scene.move_items_to_layer(sel, lyr.layer_id)
-        self.scene.toastRequested.emit(f"Перенесено на «{lyr.name}»", "success")
+        self.scene.toastRequested.emit(tr("toast_moved_to_board", name=lyr.name), "success")
 
     def _confirm_and_delete_board(self, layer_id: str):
         lyr = self.scene.get_layer(layer_id)
         if not lyr or lyr.is_main:
-            self.scene.toastRequested.emit("Основную доску нельзя удалить", "info")
+            self.scene.toastRequested.emit(tr("toast_main_board_undeletable"), "info")
             return
         items_count = sum(1 for it in self.scene.items_by_id.values() if it.layer_id == layer_id)
         box = QMessageBox(self)
-        box.setWindowTitle("Удаление доски")
+        box.setWindowTitle(tr("dlg_del_board_title"))
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setText(f"Вы точно хотите удалить доску «{lyr.name}» безвозвратно?")
+        box.setText(tr("dlg_del_board_msg", name=lyr.name))
         if items_count > 0:
-            box.setInformativeText(f"Все элементы на этой доске ({items_count} шт.) также будут удалены без возможности восстановления.")
-        btn_del = box.addButton("Удалить", QMessageBox.ButtonRole.DestructiveRole)
-        btn_cancel = box.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+            box.setInformativeText(tr("dlg_del_board_info", count=items_count))
+        btn_del = box.addButton(tr("btn_delete"), QMessageBox.ButtonRole.DestructiveRole)
+        btn_cancel = box.addButton(tr("btn_cancel"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(btn_cancel)
         box.exec()
         if box.clickedButton() is btn_del:
             name = lyr.name
             self.scene.delete_layer(layer_id, move_items_to_main=False)
-            self.scene.toastRequested.emit(f"Доска «{name}» удалена", "info")
+            self.scene.toastRequested.emit(tr("toast_board_deleted", name=name), "info")
 
     def _delete_active_layer(self):
         self._confirm_and_delete_board(self.scene.active_layer_id)
@@ -253,8 +259,8 @@ class LayersPanel(QWidget):
                 is_active = (lyr.layer_id == self.scene.active_layer_id)
                 lock_tag = "  🔒" if lyr.locked else ""
                 layer_items = [it for it in self.scene.items_by_id.values() if it.layer_id == lyr.layer_id]
-                count_tag = f" ({len(layer_items)})" if layer_items else " (пусто)"
-                active_tag = "  ·  открыта" if is_active else ""
+                count_tag = f" ({len(layer_items)})" if layer_items else tr("tree_empty")
+                active_tag = tr("tree_active") if is_active else ""
 
                 l_node = QTreeWidgetItem(self.tree)
                 l_node.setText(0, f"{lyr.name}{count_tag}{active_tag}{lock_tag}")
@@ -372,7 +378,7 @@ class LayersPanel(QWidget):
         if kind == "layer":
             lyr = self.scene.get_layer(obj_id)
             if lyr:
-                name, ok = QInputDialog.getText(self, "Переименовать доску", "Название:", text=lyr.name)
+                name, ok = QInputDialog.getText(self, tr("dlg_rename_board_title"), tr("dlg_name_label"), text=lyr.name)
                 if ok and name.strip():
                     self.scene.rename_layer(obj_id, name.strip())
         elif kind == "item":
@@ -382,7 +388,7 @@ class LayersPanel(QWidget):
         elif kind == "group":
             grp = self.scene.groups.get(obj_id)
             if grp:
-                name, ok = QInputDialog.getText(self, "Переименовать группу", "Название:", text=grp.name)
+                name, ok = QInputDialog.getText(self, tr("dlg_rename_group_title"), tr("dlg_name_label"), text=grp.name)
                 if ok and name.strip():
                     grp.name = name.strip()
                     self.scene.structureChanged.emit()
@@ -401,37 +407,37 @@ class LayersPanel(QWidget):
             lyr = self.scene.get_layer(obj_id)
             if not lyr:
                 return
-            menu.addAction("Открыть эту доску").triggered.connect(lambda: self.scene.set_active_layer(obj_id))
-            menu.addAction("Разблокировать" if lyr.locked else "Заблокировать").triggered.connect(
+            menu.addAction(tr("ctx_open_board")).triggered.connect(lambda: self.scene.set_active_layer(obj_id))
+            menu.addAction(tr("ctx_unlock") if lyr.locked else tr("ctx_lock")).triggered.connect(
                 lambda: self.scene.set_layer_locked(obj_id, not lyr.locked)
             )
-            menu.addAction("Переименовать доску...").triggered.connect(lambda: self._on_tree_double_clicked(node, 0))
+            menu.addAction(tr("ctx_rename_board")).triggered.connect(lambda: self._on_tree_double_clicked(node, 0))
             if not lyr.is_main:
                 menu.addSeparator()
-                menu.addAction("Удалить доску...").triggered.connect(
+                menu.addAction(tr("ctx_delete_board")).triggered.connect(
                     lambda: self._confirm_and_delete_board(obj_id)
                 )
         elif kind == "item":
             item = self.scene.items_by_id.get(obj_id)
             if not item:
                 return
-            menu.addAction("Перейти к элементу").triggered.connect(
+            menu.addAction(tr("ctx_goto_item")).triggered.connect(
                 lambda: self.view.centerOn(item.sceneBoundingRect().center())
             )
-            menu.addAction("Разблокировать" if item.locked else "Заблокировать").triggered.connect(
+            menu.addAction(tr("ctx_unlock") if item.locked else tr("ctx_lock")).triggered.connect(
                 lambda: (item.set_locked(not item.locked), self.scene.structureChanged.emit())
             )
             if isinstance(item, FrameItem):
-                menu.addAction("Переименовать фрейм...").triggered.connect(
+                menu.addAction(tr("ctx_rename_frame")).triggered.connect(
                     lambda: self.scene.request_rename_frame(item)
                 )
             menu.addSeparator()
-            menu.addAction("Удалить").triggered.connect(
+            menu.addAction(tr("ctx_delete")).triggered.connect(
                 lambda: (self.scene.clearSelection(), item.setSelected(True), self.scene.delete_selected())
             )
         elif kind == "group":
-            menu.addAction("Переименовать группу...").triggered.connect(lambda: self._on_tree_double_clicked(node, 0))
-            menu.addAction("Разгруппировать").triggered.connect(
+            menu.addAction(tr("ctx_rename_group")).triggered.connect(lambda: self._on_tree_double_clicked(node, 0))
+            menu.addAction(tr("ctx_ungroup")).triggered.connect(
                 lambda: (
                     self.scene.clearSelection(),
                     [m.setSelected(True) for m in self.scene.group_members(obj_id)],
@@ -459,12 +465,12 @@ class PaletteDockPanel(QWidget):
 
         # Eyedropper Activation + Format Toggle
         head = QHBoxLayout()
-        lbl = QLabel("ПИПЕТКА И ПАЛИТРА")
+        lbl = QLabel(tr("sec_eyedropper_palette"))
         lbl.setObjectName("SectionTitle")
         head.addWidget(lbl)
         head.addStretch()
 
-        self.btn_pick = QPushButton("Пипетка (I)")
+        self.btn_pick = QPushButton(tr("btn_eyedropper"))
         self.btn_pick.setObjectName("PrimaryBtn")
         self.btn_pick.setIcon(icons.icon_eyedropper("#0E1015"))
         self.btn_pick.clicked.connect(
@@ -493,55 +499,55 @@ class PaletteDockPanel(QWidget):
         codes_col.setSpacing(4)
         self.btn_copy_hex = QPushButton("#7C9CFF")
         self.btn_copy_hex.setObjectName("SubtleBtn")
-        self.btn_copy_hex.setToolTip("Нажмите, чтобы скопировать HEX")
+        self.btn_copy_hex.setToolTip(tr("tip_copy_hex"))
         self.btn_copy_hex.clicked.connect(lambda: self.scene.copy_swatch_to_clipboard(self.current_swatch, False))
         codes_col.addWidget(self.btn_copy_hex)
 
         self.btn_copy_rgb = QPushButton("rgb(124, 156, 255)")
         self.btn_copy_rgb.setObjectName("SubtleBtn")
-        self.btn_copy_rgb.setToolTip("Нажмите, чтобы скопировать RGB")
+        self.btn_copy_rgb.setToolTip(tr("tip_copy_rgb"))
         self.btn_copy_rgb.clicked.connect(lambda: self.scene.copy_swatch_to_clipboard(self.current_swatch, True))
         codes_col.addWidget(self.btn_copy_rgb)
         pc_lay.addLayout(codes_col, 1)
 
         layout.addWidget(preview_card)
 
-        self.chk_rgb_default = QCheckBox("Копировать в RGB при клике пипеткой")
+        self.chk_rgb_default = QCheckBox(tr("chk_copy_rgb"))
         self.chk_rgb_default.toggled.connect(lambda v: setattr(self.view, "eyedropper_rgb_mode", v))
         layout.addWidget(self.chk_rgb_default)
 
         # Mini-Palette Builder List
         sec2 = QHBoxLayout()
-        sec2_lbl = QLabel("СОБРАННАЯ МИНИ-ПАЛИТРА")
+        sec2_lbl = QLabel(tr("sec_collected_palette"))
         sec2_lbl.setObjectName("SectionTitle")
         sec2.addWidget(sec2_lbl)
         sec2.addStretch()
 
         btn_clear = QToolButton()
         btn_clear.setIcon(icons.icon_trash())
-        btn_clear.setToolTip("Очистить собранную палитру")
+        btn_clear.setToolTip(tr("tip_clear_palette"))
         btn_clear.clicked.connect(self.clear_palette)
         sec2.addWidget(btn_clear)
         layout.addLayout(sec2)
 
         self.swatch_list = QListWidget()
         self.swatch_list.setIconSize(QSize(22, 22))
-        self.swatch_list.setToolTip("Клик — копировать HEX • Правый клик — RGB / удалить")
+        self.swatch_list.setToolTip(tr("tip_swatch_list"))
         self.swatch_list.itemClicked.connect(self._on_swatch_clicked)
         self.swatch_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.swatch_list.customContextMenuRequested.connect(self._on_swatch_menu)
         layout.addWidget(self.swatch_list, 1)
 
         # Place on Canvas & Auto-Extract Buttons
-        btn_place = QPushButton("Поместить палитру рядом с рефом")
+        btn_place = QPushButton(tr("btn_place_palette"))
         btn_place.setObjectName("PrimaryBtn")
         btn_place.setIcon(icons.icon_palette("#0E1015"))
         btn_place.clicked.connect(self.place_on_canvas)
         layout.addWidget(btn_place)
 
-        btn_auto = QPushButton("Авто-палитра из выбранного фото")
+        btn_auto = QPushButton(tr("btn_auto_palette"))
         btn_auto.setObjectName("SubtleBtn")
-        btn_auto.setToolTip("Автоматически извлечь 6 главных цветов из выделенного референса")
+        btn_auto.setToolTip(tr("tip_auto_palette"))
         btn_auto.clicked.connect(self.view.extract_palette_from_selected)
         layout.addWidget(btn_auto)
 
@@ -595,10 +601,10 @@ class PaletteDockPanel(QWidget):
         row = self.swatch_list.row(item)
         sw: ColorSwatch = item.data(Qt.ItemDataRole.UserRole)
         menu = QMenu(self)
-        menu.addAction("Копировать HEX").triggered.connect(lambda: self.scene.copy_swatch_to_clipboard(sw, False))
-        menu.addAction("Копировать RGB").triggered.connect(lambda: self.scene.copy_swatch_to_clipboard(sw, True))
+        menu.addAction(tr("ctx_copy_hex")).triggered.connect(lambda: self.scene.copy_swatch_to_clipboard(sw, False))
+        menu.addAction(tr("ctx_copy_rgb")).triggered.connect(lambda: self.scene.copy_swatch_to_clipboard(sw, True))
         menu.addSeparator()
-        menu.addAction("Удалить из палитры").triggered.connect(lambda: self._remove_at(row))
+        menu.addAction(tr("ctx_remove_swatch")).triggered.connect(lambda: self._remove_at(row))
         menu.exec(self.swatch_list.viewport().mapToGlobal(pos))
 
     def _remove_at(self, row: int):
@@ -614,7 +620,7 @@ class PaletteDockPanel(QWidget):
         swatches = list(self.collected_swatches) if self.collected_swatches else [self.current_swatch]
         sel = self.scene.selected_board_items()
         near = sel[0] if sel else None
-        self.view.place_palette_card(swatches, title="Палитра", near_item=near)
+        self.view.place_palette_card(swatches, title=tr("default_palette_title"), near_item=near)
 
 
 # ---------------------------------------------------------------------------
@@ -643,7 +649,7 @@ class InspectorPanel(QWidget):
         self.lay.setSpacing(10)
         scroll.setWidget(body)
 
-        self.lbl_sel = QLabel("Ничего не выбрано")
+        self.lbl_sel = QLabel(tr("lbl_nothing_selected"))
         self.lbl_sel.setObjectName("MutedLabel")
         self.lay.addWidget(self.lbl_sel)
 
@@ -653,7 +659,7 @@ class InspectorPanel(QWidget):
         op_lay.setContentsMargins(0, 0, 0, 0)
         op_lay.setSpacing(4)
         op_head = QHBoxLayout()
-        op_lbl = QLabel("ПРОЗРАЧНОСТЬ")
+        op_lbl = QLabel(tr("sec_opacity"))
         op_lbl.setObjectName("SectionTitle")
         self.lbl_opacity_val = QLabel("100%")
         self.lbl_opacity_val.setObjectName("MutedLabel")
@@ -674,40 +680,40 @@ class InspectorPanel(QWidget):
         im_lay = QVBoxLayout(self.img_box)
         im_lay.setContentsMargins(0, 0, 0, 0)
         im_lay.setSpacing(6)
-        im_t = QLabel("ИЗОБРАЖЕНИЕ")
+        im_t = QLabel(tr("sec_image"))
         im_t.setObjectName("SectionTitle")
         im_lay.addWidget(im_t)
 
         grid = QGridLayout()
         grid.setSpacing(6)
-        self.btn_gray = QPushButton("Ч/Б (G)")
+        self.btn_gray = QPushButton(tr("btn_grayscale"))
         self.btn_gray.setObjectName("SubtleBtn")
         self.btn_gray.setCheckable(True)
         self.btn_gray.clicked.connect(self.view.toggle_grayscale_selected)
         grid.addWidget(self.btn_gray, 0, 0)
 
-        self.btn_crop = QPushButton("Обрезка (C)")
+        self.btn_crop = QPushButton(tr("btn_crop"))
         self.btn_crop.setObjectName("SubtleBtn")
         self.btn_crop.clicked.connect(self.view.toggle_crop_selected)
         grid.addWidget(self.btn_crop, 0, 1)
 
-        btn_fh = QPushButton("Отр. Гориз.")
+        btn_fh = QPushButton(tr("btn_flip_h"))
         btn_fh.setObjectName("SubtleBtn")
         btn_fh.clicked.connect(lambda: self.view.flip_selected(True))
         grid.addWidget(btn_fh, 1, 0)
 
-        btn_fv = QPushButton("Отр. Верт.")
+        btn_fv = QPushButton(tr("btn_flip_v"))
         btn_fv.setObjectName("SubtleBtn")
         btn_fv.clicked.connect(lambda: self.view.flip_selected(False))
         grid.addWidget(btn_fv, 1, 1)
         im_lay.addLayout(grid)
 
-        self.chk_smooth = QCheckBox("Сглаживание (выкл. для Pixel Art)")
+        self.chk_smooth = QCheckBox(tr("chk_smooth"))
         self.chk_smooth.setChecked(True)
         self.chk_smooth.toggled.connect(self._on_smooth_toggled)
         im_lay.addWidget(self.chk_smooth)
 
-        btn_reset = QPushButton("Сбросить масштаб / поворот / обрезку")
+        btn_reset = QPushButton(tr("btn_reset_transform"))
         btn_reset.setObjectName("SubtleBtn")
         btn_reset.clicked.connect(self.view.reset_transform_selected)
         im_lay.addWidget(btn_reset)
@@ -718,12 +724,12 @@ class InspectorPanel(QWidget):
         tx_lay = QVBoxLayout(self.text_box)
         tx_lay.setContentsMargins(0, 0, 0, 0)
         tx_lay.setSpacing(6)
-        tx_t = QLabel("ТЕКСТОВАЯ ЗАМЕТКА")
+        tx_t = QLabel(tr("sec_text_note"))
         tx_t.setObjectName("SectionTitle")
         tx_lay.addWidget(tx_t)
 
         fs_row = QHBoxLayout()
-        fs_row.addWidget(QLabel("Размер шрифта"))
+        fs_row.addWidget(QLabel(tr("lbl_font_size")))
         self.spin_font = QSpinBox()
         self.spin_font.setRange(8, 72)
         self.spin_font.setValue(13)
@@ -731,7 +737,7 @@ class InspectorPanel(QWidget):
         fs_row.addWidget(self.spin_font)
         tx_lay.addLayout(fs_row)
 
-        self.chk_note_bg = QCheckBox("Показывать фон карточки")
+        self.chk_note_bg = QCheckBox(tr("chk_note_bg"))
         self.chk_note_bg.setChecked(True)
         self.chk_note_bg.toggled.connect(self._on_note_bg_toggled)
         tx_lay.addWidget(self.chk_note_bg)
@@ -742,12 +748,12 @@ class InspectorPanel(QWidget):
         fr_lay = QVBoxLayout(self.frame_box)
         fr_lay.setContentsMargins(0, 0, 0, 0)
         fr_lay.setSpacing(6)
-        fr_t = QLabel("ФРЕЙМ")
+        fr_t = QLabel(tr("sec_frame"))
         fr_t.setObjectName("SectionTitle")
         fr_lay.addWidget(fr_t)
 
         self.edit_frame_title = QLineEdit()
-        self.edit_frame_title.setPlaceholderText("Название фрейма...")
+        self.edit_frame_title.setPlaceholderText(tr("ph_frame_title"))
         self.edit_frame_title.editingFinished.connect(self._on_frame_title_edited)
         fr_lay.addWidget(self.edit_frame_title)
 
@@ -769,14 +775,19 @@ class InspectorPanel(QWidget):
         div.setObjectName("Divider")
         self.lay.addWidget(div)
 
-        arr_t = QLabel("УПОРЯДОЧИТЬ И НОРМАЛИЗОВАТЬ")
+        arr_t = QLabel(tr("sec_arrange_normalize"))
         arr_t.setObjectName("SectionTitle")
         self.lay.addWidget(arr_t)
 
         ag = QGridLayout()
         ag.setSpacing(6)
         for idx, (label, mode) in enumerate(
-            [("Оптимально", "optimal"), ("Сетка", "grid"), ("В ряд", "horizontal"), ("В столбец", "vertical")]
+            [
+                (tr("btn_arr_optimal"), "optimal"),
+                (tr("btn_arr_grid"), "grid"),
+                (tr("btn_arr_row"), "horizontal"),
+                (tr("btn_arr_col"), "vertical"),
+            ]
         ):
             b = QPushButton(label)
             b.setObjectName("SubtleBtn")
@@ -786,7 +797,7 @@ class InspectorPanel(QWidget):
 
         ng = QHBoxLayout()
         ng.setSpacing(6)
-        for label, mode in [("= Выс.", "height"), ("= Шир.", "width"), ("= Площ.", "size")]:
+        for label, mode in [(tr("btn_norm_h"), "height"), (tr("btn_norm_w"), "width"), (tr("btn_norm_s"), "size")]:
             b = QPushButton(label)
             b.setObjectName("SubtleBtn")
             b.clicked.connect(lambda _=False, m=mode: self.scene.normalize_selected(m))
@@ -804,7 +815,7 @@ class InspectorPanel(QWidget):
         try:
             sel = self.scene.selected_board_items()
             if not sel:
-                self.lbl_sel.setText("Ничего не выбрано")
+                self.lbl_sel.setText(tr("lbl_nothing_selected"))
                 self.opacity_box.setVisible(False)
                 self.img_box.setVisible(False)
                 self.text_box.setVisible(False)
@@ -812,9 +823,9 @@ class InspectorPanel(QWidget):
                 return
 
             if len(sel) == 1:
-                self.lbl_sel.setText(f"Выбрано: {sel[0].display_name}")
+                self.lbl_sel.setText(tr("lbl_selected_one", name=sel[0].display_name))
             else:
-                self.lbl_sel.setText(f"Выбрано элементов: {len(sel)}")
+                self.lbl_sel.setText(tr("lbl_selected_many", count=len(sel)))
 
             self.opacity_box.setVisible(True)
             op_pct = int(round(sel[0].opacity() * 100))
@@ -902,8 +913,8 @@ class StudioDrawer(QFrame):
         self.palette_panel = PaletteDockPanel(scene, view)
         self.inspector_panel = InspectorPanel(scene, view)
 
-        self.tabs.addTab(self.layers_panel, "Доски")
-        self.tabs.addTab(self.palette_panel, "Палитра")
-        self.tabs.addTab(self.inspector_panel, "Свойства")
+        self.tabs.addTab(self.layers_panel, tr("tab_boards"))
+        self.tabs.addTab(self.palette_panel, tr("tab_palette"))
+        self.tabs.addTab(self.inspector_panel, tr("tab_properties"))
 
         lay.addWidget(self.tabs)

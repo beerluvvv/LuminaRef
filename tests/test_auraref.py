@@ -18,6 +18,7 @@ from auraref.core.image_loader import decode_image_bytes_to_png, extract_dominan
 from auraref.core.mime_parser import expand_highres_candidates, infer_referer, parse_mime_data, unwrap_proxy_url
 from auraref.core.models import ColorSwatch, MAIN_LAYER_ID
 from auraref.core.storage import export_scene_to_image, load_project, save_project
+from auraref.i18n import detect_system_language, get_language, init_language, tr
 from auraref.theme import APP_STYLESHEET
 from auraref.ui.main_window import MainWindow
 
@@ -229,7 +230,39 @@ def test_full_board_workflow_and_storage(screenshot_path: str | None = None):
     print("[PASS] Full Board workflow, Layers/Frames/Groups, Palettes, Undo/Redo, SQLite .aref & PNG export")
 
 
+def test_i18n_auto_language():
+    prev_env = os.environ.get("LUMINAREF_LANG")
+    try:
+        # Explicit EN (Europe / worldwide)
+        os.environ["LUMINAREF_LANG"] = "en"
+        assert detect_system_language() == "en"
+        assert init_language("auto") == "en"
+        assert get_language() == "en"
+        assert tr("tab_boards") == "Boards"
+        assert tr("default_board_name") == "Board"
+
+        # Explicit RU (Russian-speaking)
+        os.environ["LUMINAREF_LANG"] = "ru"
+        assert detect_system_language() == "ru"
+        assert init_language("auto") == "ru"
+        assert get_language() == "ru"
+        assert tr("tab_boards") == "Доски"
+        assert tr("default_board_name") == "Доска"
+
+        # Manual override beats auto
+        assert init_language("en") == "en"
+        assert tr("btn_new_board") == "+ New Board"
+    finally:
+        if prev_env is None:
+            os.environ.pop("LUMINAREF_LANG", None)
+        else:
+            os.environ["LUMINAREF_LANG"] = prev_env
+        init_language("auto")
+    print("[PASS] Auto language detection & EN/RU localization")
+
+
 if __name__ == "__main__":
+    test_i18n_auto_language()
     test_mime_and_url_parsers()
     shot = sys.argv[1] if len(sys.argv) > 1 else None
     test_full_board_workflow_and_storage(shot)

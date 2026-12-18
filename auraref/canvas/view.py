@@ -43,6 +43,7 @@ from auraref.core.hotkeys import normalize_key_event
 from auraref.core.image_loader import ImageFetchRunnable, extract_dominant_palette
 from auraref.core.mime_parser import DropPayload, parse_mime_data
 from auraref.core.models import ColorSwatch, LoadedImageResult, new_id
+from auraref.i18n import tr
 from auraref.theme import Palette, qcolor
 
 
@@ -542,7 +543,7 @@ class RefView(QGraphicsView):
             self.ref_scene.direct_group_edit_id = clicked.group_id
             self.ref_scene.clearSelection()
             clicked.setSelected(True)
-            self.ref_scene.toastRequested.emit("Режим редактирования внутри группы (клик снаружи — выход)", "info")
+            self.ref_scene.toastRequested.emit(tr("toast_group_edit_mode"), "info")
             event.accept()
             return
         super().mouseDoubleClickEvent(event)
@@ -736,7 +737,7 @@ class RefView(QGraphicsView):
         center_scene = self.mapToScene(self.viewport().rect().center())
         payload = parse_mime_data(mime)
         if not self._ingest_payload(payload, center_scene):
-            self.ref_scene.toastRequested.emit("Буфер обмена не содержит изображения или ссылки", "info")
+            self.ref_scene.toastRequested.emit(tr("toast_clipboard_empty"), "info")
 
     def import_local_files(self, paths: List[str], scene_pos: Optional[QPointF] = None):
         if scene_pos is None:
@@ -830,7 +831,7 @@ class RefView(QGraphicsView):
             self.ref_scene.removeItem(placeholder)
 
         if result.error or not result.png_bytes:
-            self.ref_scene.toastRequested.emit(f"Не удалось загрузить изображение: {result.error}", "error")
+            self.ref_scene.toastRequested.emit(tr("toast_img_load_failed", err=result.error), "error")
             return
 
         layer_id = self.ref_scene.active_layer_id
@@ -859,7 +860,7 @@ class RefView(QGraphicsView):
         item.setSelected(True)
 
         fmt_note = f" ({result.original_format})" if result.original_format else ""
-        self.ref_scene.toastRequested.emit(f"Добавлено: {item.filename}{fmt_note}", "success")
+        self.ref_scene.toastRequested.emit(tr("toast_img_added", name=item.filename, fmt=fmt_note), "success")
 
     # ------------------------------------------------------------------
     # Item Creation & Quick Actions
@@ -868,7 +869,7 @@ class RefView(QGraphicsView):
         count = sum(1 for it in self.ref_scene.items_by_id.values() if isinstance(it, FrameItem))
         _, color = Palette.FRAME_COLORS[count % len(Palette.FRAME_COLORS)]
         frame = FrameItem(
-            title=f"Фрейм {count + 1}",
+            title=tr("default_frame_numbered", n=count + 1),
             width=rect.width(),
             height=rect.height(),
             accent_color=color,
@@ -901,9 +902,11 @@ class RefView(QGraphicsView):
         if auto_edit:
             note.start_editing()
 
-    def place_palette_card(self, swatches: List[ColorSwatch], title: str = "Палитра", near_item: Optional[BaseBoardItem] = None):
+    def place_palette_card(self, swatches: List[ColorSwatch], title: Optional[str] = None, near_item: Optional[BaseBoardItem] = None):
+        if title is None:
+            title = tr("default_palette_title")
         if not swatches:
-            self.ref_scene.toastRequested.emit("Сначала выберите хотя бы один цвет пипеткой (I)", "info")
+            self.ref_scene.toastRequested.emit(tr("toast_pick_color_first"), "info")
             return
         card = PaletteCardItem(swatches=swatches, title=title, layer_id=self.ref_scene.active_layer_id)
         if near_item is not None:
@@ -918,19 +921,19 @@ class RefView(QGraphicsView):
         self.ref_scene.undo_stack.push(AddItemsCommand(self.ref_scene, [card], "Add Color Palette"))
         self.ref_scene.clearSelection()
         card.setSelected(True)
-        self.ref_scene.toastRequested.emit("Мини-палитра добавлена на холст", "success")
+        self.ref_scene.toastRequested.emit(tr("toast_palette_added"), "success")
 
     def extract_palette_from_selected(self):
         imgs = [it for it in self.ref_scene.selected_board_items() if isinstance(it, ReferenceImageItem)]
         if not imgs:
-            self.ref_scene.toastRequested.emit("Выберите изображение для извлечения палитры", "info")
+            self.ref_scene.toastRequested.emit(tr("toast_select_img_palette"), "info")
             return
         ref = imgs[0]
         try:
             swatches = extract_dominant_palette(ref.png_bytes, count=6)
-            self.place_palette_card(swatches, title="Палитра", near_item=ref)
+            self.place_palette_card(swatches, title=tr("default_palette_title"), near_item=ref)
         except Exception as err:
-            self.ref_scene.toastRequested.emit(f"Ошибка анализа цветов: {err}", "error")
+            self.ref_scene.toastRequested.emit(tr("toast_color_analysis_err", err=err), "error")
 
     def toggle_crop_selected(self):
         imgs = [it for it in self.ref_scene.selected_board_items() if isinstance(it, ReferenceImageItem) and not it.locked]
@@ -941,7 +944,7 @@ class RefView(QGraphicsView):
             target.exit_crop_mode(commit=True)
         else:
             target.enter_crop_mode()
-            self.ref_scene.toastRequested.emit("Режим обрезки: Enter — применить, Esc — отмена", "info")
+            self.ref_scene.toastRequested.emit(tr("toast_crop_mode"), "info")
 
     def toggle_grayscale_selected(self):
         imgs = [it for it in self.ref_scene.selected_board_items() if isinstance(it, ReferenceImageItem)]
@@ -997,58 +1000,58 @@ class RefView(QGraphicsView):
         menu = QMenu(self)
 
         # Creation / Paste
-        act_paste = menu.addAction("Вставить из буфера\tCtrl+V")
+        act_paste = menu.addAction(tr("vctx_paste"))
         act_paste.triggered.connect(self.paste_from_clipboard)
 
-        act_note = menu.addAction("Добавить заметку\tT")
+        act_note = menu.addAction(tr("vctx_add_note"))
         act_note.triggered.connect(lambda: self.add_text_note(scene_pos))
 
-        act_eye = menu.addAction("Пипетка (Color Picker)\tI")
+        act_eye = menu.addAction(tr("vctx_eyedropper"))
         act_eye.triggered.connect(lambda: self.set_tool(ToolMode.EYEDROPPER))
 
         menu.addSeparator()
 
         # Image actions
         if has_img:
-            act_extract = menu.addAction("Собрать мини-палитру из референса")
+            act_extract = menu.addAction(tr("vctx_extract_palette"))
             act_extract.triggered.connect(self.extract_palette_from_selected)
 
-            act_crop = menu.addAction("Обрезать (Crop)\tC")
+            act_crop = menu.addAction(tr("vctx_crop"))
             act_crop.triggered.connect(self.toggle_crop_selected)
 
-            act_gray = menu.addAction("Чёрно-белый (Grayscale)\tG")
+            act_gray = menu.addAction(tr("vctx_grayscale"))
             act_gray.triggered.connect(self.toggle_grayscale_selected)
 
-            act_fh = menu.addAction("Отразить по горизонтали\tAlt+H")
+            act_fh = menu.addAction(tr("vctx_flip_h"))
             act_fh.triggered.connect(lambda: self.flip_selected(True))
 
-            act_fv = menu.addAction("Отразить по вертикали\tAlt+V")
+            act_fv = menu.addAction(tr("vctx_flip_v"))
             act_fv.triggered.connect(lambda: self.flip_selected(False))
 
-            act_reset = menu.addAction("Сбросить трансформации и обрезку")
+            act_reset = menu.addAction(tr("vctx_reset_transform"))
             act_reset.triggered.connect(self.reset_transform_selected)
             menu.addSeparator()
 
         if has_palette:
             pal = next(it for it in selected if isinstance(it, PaletteCardItem))
-            act_orient = menu.addAction("Переключить ориентацию палитры")
+            act_orient = menu.addAction(tr("vctx_toggle_orient"))
             act_orient.triggered.connect(pal.toggle_orientation)
 
-            act_copy_all = menu.addAction("Копировать все HEX коды")
+            act_copy_all = menu.addAction(tr("vctx_copy_all_hex"))
             act_copy_all.triggered.connect(
                 lambda: (
                     QGuiApplication.clipboard().setText(", ".join(s.hex_color for s in pal.swatches)),
-                    self.ref_scene.toastRequested.emit("Все HEX-коды скопированы", "color"),
+                    self.ref_scene.toastRequested.emit(tr("toast_all_hex_copied"), "color"),
                 )
             )
             menu.addSeparator()
 
         if has_frame:
             fr = next(it for it in selected if isinstance(it, FrameItem))
-            act_ren = menu.addAction("Переименовать фрейм...")
+            act_ren = menu.addAction(tr("vctx_rename_frame"))
             act_ren.triggered.connect(lambda: self.ref_scene.request_rename_frame(fr))
 
-            color_sub = menu.addMenu("Цвет фрейма")
+            color_sub = menu.addMenu(tr("vctx_frame_color"))
             for cname, chex in Palette.FRAME_COLORS:
                 a = color_sub.addAction(cname)
                 a.triggered.connect(lambda _=False, c=chex, f=fr: (setattr(f, "accent_color", c), f.update(), self.ref_scene.structureChanged.emit()))
@@ -1057,56 +1060,56 @@ class RefView(QGraphicsView):
         # Grouping, Frames & Layers
         if selected:
             if len(selected) >= 2:
-                act_grp = menu.addAction("Сгруппировать\tCtrl+G")
+                act_grp = menu.addAction(tr("vctx_group"))
                 act_grp.triggered.connect(lambda: self.ref_scene.group_selected())
             if has_group:
-                act_ungrp = menu.addAction("Разгруппировать\tCtrl+Shift+G")
+                act_ungrp = menu.addAction(tr("vctx_ungroup"))
                 act_ungrp.triggered.connect(self.ref_scene.ungroup_selected)
 
-            act_wrap = menu.addAction("Обернуть во фрейм\tCtrl+Alt+G")
+            act_wrap = menu.addAction(tr("vctx_wrap_frame"))
             act_wrap.triggered.connect(lambda: self.ref_scene.wrap_selection_in_frame())
 
-            layer_sub = menu.addMenu("Переместить на доску")
+            layer_sub = menu.addMenu(tr("vctx_move_board"))
             for lyr in self.ref_scene.layers:
                 a = layer_sub.addAction(lyr.name)
                 a.triggered.connect(lambda _=False, lid=lyr.layer_id: self.ref_scene.move_items_to_layer(selected, lid))
 
-            z_sub = menu.addMenu("Порядок (Z-Order)")
-            z_sub.addAction("На передний план\tCtrl+]").triggered.connect(
+            z_sub = menu.addMenu(tr("vctx_z_order"))
+            z_sub.addAction(tr("vctx_z_front")).triggered.connect(
                 lambda: self.ref_scene.adjust_z_order(selected, "front")
             )
-            z_sub.addAction("Выше\t]").triggered.connect(
+            z_sub.addAction(tr("vctx_z_up")).triggered.connect(
                 lambda: self.ref_scene.adjust_z_order(selected, "up")
             )
-            z_sub.addAction("Ниже\t[").triggered.connect(
+            z_sub.addAction(tr("vctx_z_down")).triggered.connect(
                 lambda: self.ref_scene.adjust_z_order(selected, "down")
             )
-            z_sub.addAction("На задний план\tCtrl+[").triggered.connect(
+            z_sub.addAction(tr("vctx_z_back")).triggered.connect(
                 lambda: self.ref_scene.adjust_z_order(selected, "back")
             )
 
             menu.addSeparator()
 
         # Arrange & Normalize (BeeRef Mass Actions)
-        arr_sub = menu.addMenu("Упорядочить (Arrange)")
-        arr_sub.addAction("Оптимальная раскладка").triggered.connect(lambda: self.ref_scene.arrange_selected("optimal"))
-        arr_sub.addAction("В ряд (Горизонтально)").triggered.connect(lambda: self.ref_scene.arrange_selected("horizontal"))
-        arr_sub.addAction("В столбец (Вертикально)").triggered.connect(lambda: self.ref_scene.arrange_selected("vertical"))
-        arr_sub.addAction("Сетка (Grid)").triggered.connect(lambda: self.ref_scene.arrange_selected("grid"))
+        arr_sub = menu.addMenu(tr("vctx_arrange"))
+        arr_sub.addAction(tr("arr_optimal")).triggered.connect(lambda: self.ref_scene.arrange_selected("optimal"))
+        arr_sub.addAction(tr("arr_horizontal")).triggered.connect(lambda: self.ref_scene.arrange_selected("horizontal"))
+        arr_sub.addAction(tr("arr_vertical")).triggered.connect(lambda: self.ref_scene.arrange_selected("vertical"))
+        arr_sub.addAction(tr("arr_grid")).triggered.connect(lambda: self.ref_scene.arrange_selected("grid"))
 
         if has_img and len(selected) >= 2:
-            norm_sub = menu.addMenu("Нормализовать размер")
-            norm_sub.addAction("По высоте").triggered.connect(lambda: self.ref_scene.normalize_selected("height"))
-            norm_sub.addAction("По ширине").triggered.connect(lambda: self.ref_scene.normalize_selected("width"))
-            norm_sub.addAction("По площади").triggered.connect(lambda: self.ref_scene.normalize_selected("size"))
+            norm_sub = menu.addMenu(tr("vctx_normalize"))
+            norm_sub.addAction(tr("vctx_norm_h")).triggered.connect(lambda: self.ref_scene.normalize_selected("height"))
+            norm_sub.addAction(tr("vctx_norm_w")).triggered.connect(lambda: self.ref_scene.normalize_selected("width"))
+            norm_sub.addAction(tr("vctx_norm_s")).triggered.connect(lambda: self.ref_scene.normalize_selected("size"))
 
         menu.addSeparator()
-        menu.addAction("Показать всё\tShift+1").triggered.connect(lambda: self.fit_content(False))
-        menu.addAction("Экспорт в PNG/JPEG...").triggered.connect(lambda: self.exportRequested.emit(False))
+        menu.addAction(tr("vctx_fit_all")).triggered.connect(lambda: self.fit_content(False))
+        menu.addAction(tr("vctx_export")).triggered.connect(lambda: self.exportRequested.emit(False))
 
         if selected:
             menu.addSeparator()
-            act_del = menu.addAction("Удалить\tDel")
+            act_del = menu.addAction(tr("vctx_delete"))
             act_del.triggered.connect(self.ref_scene.delete_selected)
 
         menu.exec(self.viewport().mapToGlobal(vp_pos))

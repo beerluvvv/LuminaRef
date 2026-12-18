@@ -20,12 +20,16 @@ class ThemeSettings:
     grid_color: str = "#434A5E"
     panel_opacity: int = 93  # 70..100 %
     is_light: bool = False
+    language: str = "auto"  # "auto" | "en" | "ru"
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "ThemeSettings":
+        lang = str(data.get("language", "auto")).strip().lower()
+        if lang not in ("auto", "en", "ru"):
+            lang = "auto"
         return cls(
             preset=str(data.get("preset", "Obsidian Studio")),
             canvas_bg=str(data.get("canvas_bg", "#111216")),
@@ -34,6 +38,7 @@ class ThemeSettings:
             grid_color=str(data.get("grid_color", "#434A5E")),
             panel_opacity=max(70, min(100, int(data.get("panel_opacity", 93)))),
             is_light=bool(data.get("is_light", False)),
+            language=lang,
         )
 
 

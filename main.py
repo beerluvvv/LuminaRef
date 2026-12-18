@@ -10,6 +10,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
 
 from auraref import __app_name__
+from auraref.i18n import init_language
 from auraref.theme import apply_app_theme, load_theme_settings
 from auraref.ui.main_window import MainWindow
 
@@ -32,6 +33,7 @@ def main() -> int:
         app.setWindowIcon(QIcon(icon_path))
 
     saved_theme = load_theme_settings()
+    init_language(saved_theme.language)
     apply_app_theme(app, saved_theme, save=False)
 
     open_file = sys.argv[1] if len(sys.argv) > 1 else None

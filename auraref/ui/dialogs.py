@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 
 from auraref.canvas.scene import RefScene
 from auraref.core.storage import export_scene_to_image
+from auraref.i18n import init_language, tr
 from auraref.theme import Palette, THEME_PRESETS, ThemeSettings, current_theme
 
 
@@ -32,14 +33,14 @@ class ExportDialog(QDialog):
     def __init__(self, scene: RefScene, selection_only: bool = False, parent=None):
         super().__init__(parent)
         self.scene = scene
-        self.setWindowTitle("Экспорт доски")
+        self.setWindowTitle(tr("exp_title"))
         self.setFixedWidth(360)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(14)
 
-        title = QLabel("Экспорт референс-доски")
+        title = QLabel(tr("exp_header"))
         title.setStyleSheet("font-size: 15px; font-weight: 600;")
         lay.addWidget(title)
 
@@ -47,29 +48,29 @@ class ExportDialog(QDialog):
         form.setSpacing(10)
 
         self.cmb_scope = QComboBox()
-        self.cmb_scope.addItems(["Вся доска", "Только выделенные"])
+        self.cmb_scope.addItems([tr("exp_scope_all"), tr("exp_scope_sel")])
         if selection_only and scene.selected_board_items():
             self.cmb_scope.setCurrentIndex(1)
-        form.addRow("Область:", self.cmb_scope)
+        form.addRow(tr("exp_scope_lbl"), self.cmb_scope)
 
         self.cmb_scale = QComboBox()
-        self.cmb_scale.addItems(["1x (Стандарт)", "2x (Retina / Чёткий)", "3x (Высокий)"])
+        self.cmb_scale.addItems([tr("exp_scale_1x"), tr("exp_scale_2x"), tr("exp_scale_3x")])
         self.cmb_scale.setCurrentIndex(1)
-        form.addRow("Масштаб:", self.cmb_scale)
+        form.addRow(tr("exp_scale_lbl"), self.cmb_scale)
 
-        self.chk_transparent = QCheckBox("Прозрачный фон (только PNG)")
+        self.chk_transparent = QCheckBox(tr("exp_transparent"))
         form.addRow("", self.chk_transparent)
 
         lay.addLayout(form)
 
         btns = QHBoxLayout()
         btns.addStretch()
-        btn_cancel = QPushButton("Отмена")
+        btn_cancel = QPushButton(tr("btn_cancel"))
         btn_cancel.setObjectName("SubtleBtn")
         btn_cancel.clicked.connect(self.reject)
         btns.addWidget(btn_cancel)
 
-        btn_go = QPushButton("Экспортировать...")
+        btn_go = QPushButton(tr("exp_btn_go"))
         btn_go.setObjectName("PrimaryBtn")
         btn_go.clicked.connect(self._do_export)
         btns.addWidget(btn_go)
@@ -78,7 +79,7 @@ class ExportDialog(QDialog):
     def _do_export(self):
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Сохранить изображение",
+            tr("exp_save_title"),
             "luminaref_board.png",
             "PNG Image (*.png);;JPEG Image (*.jpg *.jpeg)",
         )
@@ -93,45 +94,45 @@ class ExportDialog(QDialog):
             transparent_bg=self.chk_transparent.isChecked(),
         )
         if ok:
-            self.scene.toastRequested.emit("Доска экспортирована", "success")
+            self.scene.toastRequested.emit(tr("toast_exported"), "success")
             self.accept()
         else:
-            self.scene.toastRequested.emit("Нет элементов для экспорта", "error")
+            self.scene.toastRequested.emit(tr("toast_export_empty"), "error")
 
 
 class ShortcutsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Горячие клавиши — LuminaRef")
+        self.setWindowTitle(tr("sc_title"))
         self.setFixedWidth(480)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(12)
 
-        hdr = QLabel("Управление и горячие клавиши")
+        hdr = QLabel(tr("sc_header"))
         hdr.setStyleSheet("font-size: 16px; font-weight: 600;")
         lay.addWidget(hdr)
 
         rows = [
-            ("V / H", "Выделение / Рука (Панорамирование)"),
-            ("Space + ЛКМ / СКМ", "Перемещение по бесконечному холсту"),
-            ("Колесо мыши / 1 / Shift+1", "Зум / Сброс 100% / Показать всё"),
-            ("I", "Пипетка (Color Picker с лупой и HEX/RGB)"),
-            ("F", "Нарисовать Фрейм (группировка по темам)"),
-            ("T", "Добавить текстовую заметку"),
-            ("Ctrl+G / Ctrl+Shift+G", "Сгруппировать / Разгруппировать"),
-            ("Ctrl+Alt+G", "Обернуть выделенное во Фрейм"),
-            ("C / Enter / Esc", "Обрезка (Crop) выбранного изображения"),
-            ("G", "Чёрно-белый режим (Grayscale)"),
-            ("Alt+H / Alt+V", "Отразить по горизонтали / вертикали"),
-            ("[ / ] и Ctrl+[ / Ctrl+]", "Порядок наложения (Z-Order)"),
-            ("Ctrl+V / Drag & Drop", "Вставка из буфера или браузера (Pinterest, ArtStation, WebP)"),
-            ("Tab", "Скрыть / показать боковую панель (чистый холст)"),
-            ("Ctrl+Shift+A", "Поверх всех окон (Always on Top)"),
-            ("Ctrl+Shift+B", "Безрамочный минималистичный режим"),
-            ("Ctrl+S / Ctrl+O / Ctrl+Z", "Сохранить (.lref) / Открыть / Отменить"),
-            ("Alt+F1 или ПКМ", "Контекстное меню команд"),
+            (tr("sc_r1_k"), tr("sc_r1_d")),
+            (tr("sc_r2_k"), tr("sc_r2_d")),
+            (tr("sc_r3_k"), tr("sc_r3_d")),
+            ("I", tr("sc_r4_d")),
+            ("F", tr("sc_r5_d")),
+            ("T", tr("sc_r6_d")),
+            ("Ctrl+G / Ctrl+Shift+G", tr("sc_r7_d")),
+            ("Ctrl+Alt+G", tr("sc_r8_d")),
+            ("C / Enter / Esc", tr("sc_r9_d")),
+            ("G", tr("sc_r10_d")),
+            ("Alt+H / Alt+V", tr("sc_r11_d")),
+            (tr("sc_r12_k"), tr("sc_r12_d")),
+            ("Ctrl+V / Drag & Drop", tr("sc_r13_d")),
+            ("Tab", tr("sc_r14_d")),
+            ("Ctrl+Shift+A", tr("sc_r15_d")),
+            ("Ctrl+Shift+B", tr("sc_r16_d")),
+            ("Ctrl+S / Ctrl+O / Ctrl+Z", tr("sc_r17_d")),
+            (tr("sc_r18_k"), tr("sc_r18_d")),
         ]
 
         html = "<table width='100%' cellspacing='6'>"
@@ -149,7 +150,7 @@ class ShortcutsDialog(QDialog):
         lbl.setWordWrap(True)
         lay.addWidget(lbl)
 
-        btn_ok = QPushButton("Понятно")
+        btn_ok = QPushButton(tr("sc_btn_ok"))
         btn_ok.setObjectName("PrimaryBtn")
         btn_ok.clicked.connect(self.accept)
         row_btn = QHBoxLayout()
@@ -191,7 +192,7 @@ class _ColorRowWidget(QWidget):
         )
 
     def _pick(self):
-        col = QColorDialog.getColor(QColor(self._hex), self, "Выберите цвет")
+        col = QColorDialog.getColor(QColor(self._hex), self, tr("dlg_pick_color"))
         if col.isValid():
             self.set_color(col.name().upper())
             self.colorChanged.emit(self._hex)
@@ -204,8 +205,8 @@ class SettingsDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Настройки — LuminaRef")
-        self.setFixedSize(620, 470)
+        self.setWindowTitle(tr("set_title"))
+        self.setFixedSize(620, 530)
 
         cur = current_theme()
         self._draft = ThemeSettings.from_dict(cur.to_dict())
@@ -224,12 +225,12 @@ class SettingsDialog(QDialog):
         sb_lay.setContentsMargins(12, 16, 12, 16)
         sb_lay.setSpacing(8)
 
-        sb_title = QLabel("НАСТРОЙКИ")
+        sb_title = QLabel(tr("set_sec_title"))
         sb_title.setObjectName("SectionTitle")
         sb_lay.addWidget(sb_title)
 
         self.nav_list = QListWidget()
-        self.nav_list.addItems(["Внешний вид", "Горячие клавиши"])
+        self.nav_list.addItems([tr("set_nav_appearance"), tr("set_nav_shortcuts")])
         self.nav_list.setCurrentRow(0)
         self.nav_list.currentRowChanged.connect(self._on_nav_changed)
         sb_lay.addWidget(self.nav_list, 1)
@@ -251,13 +252,13 @@ class SettingsDialog(QDialog):
         right.addWidget(div)
 
         foot = QHBoxLayout()
-        btn_reset = QPushButton("Сбросить по умолчанию")
+        btn_reset = QPushButton(tr("set_btn_reset"))
         btn_reset.setObjectName("SubtleBtn")
         btn_reset.clicked.connect(self._reset_default)
         foot.addWidget(btn_reset)
         foot.addStretch()
 
-        btn_done = QPushButton("Готово")
+        btn_done = QPushButton(tr("set_btn_done"))
         btn_done.setObjectName("PrimaryBtn")
         btn_done.clicked.connect(self.accept)
         foot.addWidget(btn_done)
@@ -270,19 +271,40 @@ class SettingsDialog(QDialog):
         page = QWidget()
         lay = QVBoxLayout(page)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(12)
+        lay.setSpacing(10)
 
-        hdr = QLabel("Внешний вид")
+        hdr = QLabel(tr("set_app_header"))
         hdr.setStyleSheet("font-size: 16px; font-weight: 600;")
         lay.addWidget(hdr)
 
-        sub = QLabel("Выберите готовый стиль или настройте цвета холста, панелей и акцента под себя.")
+        sub = QLabel(tr("set_app_sub"))
         sub.setObjectName("MutedLabel")
         sub.setWordWrap(True)
         lay.addWidget(sub)
 
+        # Language selector (Auto / English / Русский)
+        lang_row = QHBoxLayout()
+        lang_row.setSpacing(10)
+        lang_lbl = QLabel(tr("set_lang_label"))
+        lang_row.addWidget(lang_lbl, 1)
+
+        self.cmb_lang = QComboBox()
+        self.cmb_lang.addItem(tr("set_lang_auto"), "auto")
+        self.cmb_lang.addItem(tr("set_lang_en"), "en")
+        self.cmb_lang.addItem(tr("set_lang_ru"), "ru")
+        idx = self.cmb_lang.findData(self._draft.language)
+        self.cmb_lang.setCurrentIndex(idx if idx >= 0 else 0)
+        self.cmb_lang.currentIndexChanged.connect(self._on_lang_changed)
+        lang_row.addWidget(self.cmb_lang)
+        lay.addLayout(lang_row)
+
+        self.lbl_lang_hint = QLabel(tr("set_lang_restart_hint"))
+        self.lbl_lang_hint.setObjectName("MutedLabel")
+        self.lbl_lang_hint.hide()
+        lay.addWidget(self.lbl_lang_hint)
+
         # Presets grid
-        sec_p = QLabel("ГОТОВЫЕ ТЕМЫ")
+        sec_p = QLabel(tr("set_sec_presets"))
         sec_p.setObjectName("SectionTitle")
         lay.addWidget(sec_p)
 
@@ -292,7 +314,7 @@ class SettingsDialog(QDialog):
         for idx, (pname, pset) in enumerate(THEME_PRESETS.items()):
             btn = QPushButton(f"  {pname}")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setFixedHeight(36)
+            btn.setFixedHeight(34)
             txt_c = "#161922" if pset.is_light else "#F1F3F7"
             btn.setStyleSheet(
                 f"QPushButton {{"
@@ -312,29 +334,29 @@ class SettingsDialog(QDialog):
         lay.addLayout(pgrid)
 
         # Custom colors
-        sec_c = QLabel("СВОИ ЦВЕТА")
+        sec_c = QLabel(tr("set_sec_custom"))
         sec_c.setObjectName("SectionTitle")
         lay.addWidget(sec_c)
 
-        self.row_canvas = _ColorRowWidget("Фон холста", self._draft.canvas_bg)
+        self.row_canvas = _ColorRowWidget(tr("set_col_canvas"), self._draft.canvas_bg)
         self.row_canvas.colorChanged.connect(lambda c: self._set_custom("canvas_bg", c))
         lay.addWidget(self.row_canvas)
 
-        self.row_surface = _ColorRowWidget("Цвет панелей и меню", self._draft.surface_bg)
+        self.row_surface = _ColorRowWidget(tr("set_col_surface"), self._draft.surface_bg)
         self.row_surface.colorChanged.connect(lambda c: self._set_custom("surface_bg", c))
         lay.addWidget(self.row_surface)
 
-        self.row_accent = _ColorRowWidget("Акцентный цвет (выделение, кнопки)", self._draft.accent)
+        self.row_accent = _ColorRowWidget(tr("set_col_accent"), self._draft.accent)
         self.row_accent.colorChanged.connect(lambda c: self._set_custom("accent", c))
         lay.addWidget(self.row_accent)
 
-        self.row_grid = _ColorRowWidget("Цвет точек сетки", self._draft.grid_color)
+        self.row_grid = _ColorRowWidget(tr("set_col_grid"), self._draft.grid_color)
         self.row_grid.colorChanged.connect(lambda c: self._set_custom("grid_color", c))
         lay.addWidget(self.row_grid)
 
         # Panel glass opacity slider
         op_row = QHBoxLayout()
-        op_row.addWidget(QLabel("Непрозрачность панелей"))
+        op_row.addWidget(QLabel(tr("set_panel_opacity")))
         self.lbl_op = QLabel(f"{self._draft.panel_opacity}%")
         self.lbl_op.setObjectName("MutedLabel")
         op_row.addWidget(self.lbl_op)
@@ -355,20 +377,20 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
 
-        hdr = QLabel("Горячие клавиши")
+        hdr = QLabel(tr("set_sc_header"))
         hdr.setStyleSheet("font-size: 16px; font-weight: 600;")
         lay.addWidget(hdr)
 
         rows = [
-            ("V / H / Space", "Выделение / Рука / Панорамирование"),
-            ("I", "Пипетка (Color Picker с лупой и HEX/RGB)"),
-            ("F / Ctrl+Alt+G", "Создать Фрейм / Обернуть во Фрейм"),
-            ("T", "Добавить текстовую заметку"),
-            ("Ctrl+G / Ctrl+Shift+G", "Сгруппировать / Разгруппировать"),
-            ("C / G", "Обрезка (Crop) / Чёрно-белый режим"),
-            ("Tab", "Плавно скрыть / показать боковую панель"),
-            ("Ctrl+Shift+A / B", "Поверх всех окон / Безрамочный режим"),
-            ("Ctrl+S / Ctrl+O / Ctrl+Z", "Сохранить / Открыть / Отменить"),
+            ("V / H / Space", tr("set_sc_r1")),
+            ("I", tr("set_sc_r2")),
+            ("F / Ctrl+Alt+G", tr("set_sc_r3")),
+            ("T", tr("set_sc_r4")),
+            ("Ctrl+G / Ctrl+Shift+G", tr("set_sc_r5")),
+            ("C / G", tr("set_sc_r6")),
+            ("Tab", tr("set_sc_r7")),
+            ("Ctrl+Shift+A / B", tr("set_sc_r8")),
+            ("Ctrl+S / Ctrl+O / Ctrl+Z", tr("set_sc_r9")),
         ]
         html = "<table width='100%' cellspacing='6'>"
         for k, d in rows:
@@ -384,9 +406,18 @@ class SettingsDialog(QDialog):
     def _on_nav_changed(self, row: int):
         self.stack.setCurrentIndex(max(0, row))
 
+    def _on_lang_changed(self, _index: int):
+        lang_val = self.cmb_lang.currentData() or "auto"
+        self._draft.language = str(lang_val)
+        init_language(self._draft.language)
+        self.lbl_lang_hint.show()
+        self._emit_update()
+
     def _apply_preset(self, name: str):
         preset = THEME_PRESETS[name]
+        cur_lang = self._draft.language
         self._draft = ThemeSettings.from_dict(preset.to_dict())
+        self._draft.language = cur_lang
         self._sync_controls()
         self._emit_update()
 

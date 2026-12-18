@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from auraref.i18n import tr
 from auraref.core.models import ColorSwatch, MAIN_LAYER_ID, new_id
 from auraref.theme import Palette, qcolor
 
@@ -1069,7 +1070,7 @@ class TextNoteItem(BaseBoardItem):
         self.font_size = font_size
         self.text_color = text_color
         self.bg_visible = bg_visible
-        self.placeholder_text = "Заметка..."
+        self.placeholder_text = tr("default_note_placeholder")
         self._pad = 12.0
 
         # 4-corner scale handle drag state (same UX as ReferenceImageItem!)
@@ -1119,7 +1120,7 @@ class TextNoteItem(BaseBoardItem):
         h = max(38.0, br.height() + self._pad * 2)
         self._rect = QRectF(0, 0, w, h)
         self.setTransformOriginPoint(self._rect.center())
-        first_line = self.text().strip().splitlines()[0] if self.text().strip() else "Заметка"
+        first_line = self.text().strip().splitlines()[0] if self.text().strip() else tr("default_note_name")
         self.display_name = first_line[:28]
         self.update()
 

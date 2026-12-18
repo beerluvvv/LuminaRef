@@ -19,6 +19,7 @@ from auraref.canvas.items import (
 )
 from auraref.canvas.scene import GroupData, RefScene
 from auraref.core.models import ColorSwatch, LayerData, MAIN_LAYER_ID
+from auraref.i18n import tr
 from auraref.theme import Palette
 
 SCHEMA_VERSION = 1
@@ -130,7 +131,7 @@ def load_project(scene: RefScene, filepath: str) -> dict:
             loaded_layers = [LayerData.from_dict(json.loads(r[0])) for r in rows]
             if not any(l.is_main for l in loaded_layers):
                 loaded_layers.insert(
-                    0, LayerData(layer_id=MAIN_LAYER_ID, name="Доска", is_main=True, order=0)
+                    0, LayerData(layer_id=MAIN_LAYER_ID, name=tr("default_board_name"), is_main=True, order=0)
                 )
             scene.layers = loaded_layers
 

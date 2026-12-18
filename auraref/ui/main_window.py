@@ -34,6 +34,7 @@ from auraref.canvas.view import RefView, ToolMode
 from auraref.core.hotkeys import normalize_key_event
 from auraref.core.models import ColorSwatch
 from auraref.core.storage import load_project, save_project
+from auraref.i18n import tr
 from auraref.theme import BRAND_FONT_FAMILY, Palette, ThemeSettings, apply_app_theme, current_theme
 from auraref.ui import icons
 from auraref.ui.dialogs import ExportDialog, SettingsDialog, ShortcutsDialog
@@ -188,15 +189,15 @@ class MainWindow(QMainWindow):
         )
         self.btn_file.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         file_menu = QMenu(self)
-        file_menu.addAction("Новая доска\tCtrl+N").triggered.connect(self.new_board)
-        file_menu.addAction("Открыть (.lref)...\tCtrl+O").triggered.connect(self.open_board_dialog)
-        file_menu.addAction("Сохранить\tCtrl+S").triggered.connect(self.save_board)
-        file_menu.addAction("Сохранить как...\tCtrl+Shift+S").triggered.connect(self.save_board_as)
+        file_menu.addAction(tr("menu_new_board")).triggered.connect(self.new_board)
+        file_menu.addAction(tr("menu_open_board")).triggered.connect(self.open_board_dialog)
+        file_menu.addAction(tr("menu_save")).triggered.connect(self.save_board)
+        file_menu.addAction(tr("menu_save_as")).triggered.connect(self.save_board_as)
         file_menu.addSeparator()
-        file_menu.addAction("Добавить изображения...").triggered.connect(self.import_images_dialog)
-        file_menu.addAction("Экспорт в PNG / JPEG...").triggered.connect(lambda: self.open_export_dialog(False))
+        file_menu.addAction(tr("menu_add_images")).triggered.connect(self.import_images_dialog)
+        file_menu.addAction(tr("menu_export_img")).triggered.connect(lambda: self.open_export_dialog(False))
         file_menu.addSeparator()
-        file_menu.addAction("Горячие клавиши...").triggered.connect(self.show_shortcuts_dialog)
+        file_menu.addAction(tr("menu_shortcuts")).triggered.connect(self.show_shortcuts_dialog)
         self.btn_file.setMenu(file_menu)
         lay.addWidget(self.btn_file)
 
@@ -205,11 +206,11 @@ class MainWindow(QMainWindow):
         # Core Tools (Checkable)
         self._tool_buttons: dict[str, QToolButton] = {}
         tools = [
-            (ToolMode.SELECT, icons.icon_select(), "Выделение (V)"),
-            (ToolMode.HAND, icons.icon_hand(), "Рука / Перемещение (H или Space)"),
-            (ToolMode.EYEDROPPER, icons.icon_eyedropper(), "Пипетка с палитрой (I)"),
-            (ToolMode.FRAME, icons.icon_frame(), "Создать Фрейм (F)"),
-            (ToolMode.TEXT, icons.icon_text(), "Добавить заметку (T)"),
+            (ToolMode.SELECT, icons.icon_select(), tr("tip_select")),
+            (ToolMode.HAND, icons.icon_hand(), tr("tip_hand")),
+            (ToolMode.EYEDROPPER, icons.icon_eyedropper(), tr("tip_eyedropper")),
+            (ToolMode.FRAME, icons.icon_frame(), tr("tip_frame")),
+            (ToolMode.TEXT, icons.icon_text(), tr("tip_text")),
         ]
         for mode, ic, tip in tools:
             b = QToolButton()
@@ -228,31 +229,31 @@ class MainWindow(QMainWindow):
         self.btn_import = QToolButton()
         self.btn_import.setIcon(icons.icon_image())
         self.btn_import.setIconSize(QSize(18, 18))
-        self.btn_import.setToolTip("Импорт изображений с диска")
+        self.btn_import.setToolTip(tr("tip_import"))
         self.btn_import.clicked.connect(self.import_images_dialog)
         lay.addWidget(self.btn_import)
 
         self.btn_arrange = QToolButton()
         self.btn_arrange.setIcon(icons.icon_arrange())
         self.btn_arrange.setIconSize(QSize(18, 18))
-        self.btn_arrange.setToolTip("Упорядочить референсы")
+        self.btn_arrange.setToolTip(tr("tip_arrange"))
         self.btn_arrange.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         arr_menu = QMenu(self)
-        arr_menu.addAction("Оптимальная раскладка").triggered.connect(lambda: self.scene.arrange_selected("optimal"))
-        arr_menu.addAction("В ряд (Горизонтально)").triggered.connect(lambda: self.scene.arrange_selected("horizontal"))
-        arr_menu.addAction("В столбец (Вертикально)").triggered.connect(lambda: self.scene.arrange_selected("vertical"))
-        arr_menu.addAction("Сетка (Grid)").triggered.connect(lambda: self.scene.arrange_selected("grid"))
+        arr_menu.addAction(tr("arr_optimal")).triggered.connect(lambda: self.scene.arrange_selected("optimal"))
+        arr_menu.addAction(tr("arr_horizontal")).triggered.connect(lambda: self.scene.arrange_selected("horizontal"))
+        arr_menu.addAction(tr("arr_vertical")).triggered.connect(lambda: self.scene.arrange_selected("vertical"))
+        arr_menu.addAction(tr("arr_grid")).triggered.connect(lambda: self.scene.arrange_selected("grid"))
         arr_menu.addSeparator()
-        arr_menu.addAction("Нормализовать высоту").triggered.connect(lambda: self.scene.normalize_selected("height"))
-        arr_menu.addAction("Нормализовать ширину").triggered.connect(lambda: self.scene.normalize_selected("width"))
-        arr_menu.addAction("Нормализовать площадь").triggered.connect(lambda: self.scene.normalize_selected("size"))
+        arr_menu.addAction(tr("norm_height")).triggered.connect(lambda: self.scene.normalize_selected("height"))
+        arr_menu.addAction(tr("norm_width")).triggered.connect(lambda: self.scene.normalize_selected("width"))
+        arr_menu.addAction(tr("norm_size")).triggered.connect(lambda: self.scene.normalize_selected("size"))
         self.btn_arrange.setMenu(arr_menu)
         lay.addWidget(self.btn_arrange)
 
         self.btn_save = QToolButton()
         self.btn_save.setIcon(icons.icon_save())
         self.btn_save.setIconSize(QSize(18, 18))
-        self.btn_save.setToolTip("Сохранить доску (Ctrl+S)")
+        self.btn_save.setToolTip(tr("tip_save"))
         self.btn_save.clicked.connect(self.save_board)
         lay.addWidget(self.btn_save)
 
@@ -263,7 +264,7 @@ class MainWindow(QMainWindow):
         self.btn_pin.setIcon(icons.icon_pin())
         self.btn_pin.setIconSize(QSize(18, 18))
         self.btn_pin.setCheckable(True)
-        self.btn_pin.setToolTip("Поверх всех окон (Ctrl+Shift+A)")
+        self.btn_pin.setToolTip(tr("tip_pin"))
         self.btn_pin.toggled.connect(self.set_always_on_top)
         lay.addWidget(self.btn_pin)
 
@@ -271,7 +272,7 @@ class MainWindow(QMainWindow):
         self.btn_frameless.setIcon(icons.icon_frameless())
         self.btn_frameless.setIconSize(QSize(18, 18))
         self.btn_frameless.setCheckable(True)
-        self.btn_frameless.setToolTip("Безрамочный режим оверлея (Ctrl+Shift+B)")
+        self.btn_frameless.setToolTip(tr("tip_frameless"))
         self.btn_frameless.toggled.connect(self.set_frameless_mode)
         lay.addWidget(self.btn_frameless)
 
@@ -279,7 +280,7 @@ class MainWindow(QMainWindow):
         self.btn_settings = QToolButton()
         self.btn_settings.setIcon(icons.icon_settings())
         self.btn_settings.setIconSize(QSize(18, 18))
-        self.btn_settings.setToolTip("Настройки и внешний вид (Ctrl+,)")
+        self.btn_settings.setToolTip(tr("tip_settings"))
         self.btn_settings.clicked.connect(self.open_settings_dialog)
         lay.addWidget(self.btn_settings)
 
@@ -288,14 +289,14 @@ class MainWindow(QMainWindow):
         self.btn_drawer.setIconSize(QSize(18, 18))
         self.btn_drawer.setCheckable(True)
         self.btn_drawer.setChecked(True)
-        self.btn_drawer.setToolTip("Показать/скрыть боковую панель (Tab)")
+        self.btn_drawer.setToolTip(tr("tip_drawer"))
         self.btn_drawer.toggled.connect(self.toggle_drawer)
         lay.addWidget(self.btn_drawer)
 
         # Frameless close button (hidden when native title bar is shown)
         self.btn_close_frameless = QToolButton()
         self.btn_close_frameless.setText("✕")
-        self.btn_close_frameless.setToolTip("Закрыть окно")
+        self.btn_close_frameless.setToolTip(tr("tip_close"))
         self.btn_close_frameless.clicked.connect(self.close)
         self.btn_close_frameless.hide()
         lay.addWidget(self.btn_close_frameless)
@@ -313,13 +314,13 @@ class MainWindow(QMainWindow):
 
         self.btn_zoom = QToolButton()
         self.btn_zoom.setText("100%")
-        self.btn_zoom.setToolTip("Сбросить масштаб 100% (1) • Shift+1 — показать всё")
+        self.btn_zoom.setToolTip(tr("tip_zoom"))
         self.btn_zoom.clicked.connect(self.view.reset_zoom)
         lay.addWidget(self.btn_zoom)
 
         btn_fit = QToolButton()
-        btn_fit.setText("Fit")
-        btn_fit.setToolTip("Вписать всю доску в экран (Shift+1)")
+        btn_fit.setText(tr("btn_fit"))
+        btn_fit.setToolTip(tr("tip_fit"))
         btn_fit.clicked.connect(lambda: self.view.fit_content(False))
         lay.addWidget(btn_fit)
 
@@ -330,7 +331,7 @@ class MainWindow(QMainWindow):
         self.btn_grid.setIconSize(QSize(15, 15))
         self.btn_grid.setCheckable(True)
         self.btn_grid.setChecked(True)
-        self.btn_grid.setToolTip("Показать / скрыть точечную сетку")
+        self.btn_grid.setToolTip(tr("tip_grid"))
         self.btn_grid.toggled.connect(self.view.toggle_grid)
         lay.addWidget(self.btn_grid)
 
@@ -341,7 +342,7 @@ class MainWindow(QMainWindow):
         self.board_dot.setStyleSheet(f"background-color: {Palette.ACCENT}; border-radius: 4px;")
         lay.addWidget(self.board_dot)
 
-        self.lbl_layer_status = QLabel("<b>Доска</b>  •  0 эл.")
+        self.lbl_layer_status = QLabel(f"<b>{tr('default_board_name')}</b>  •  0 {tr('hud_items_suffix')}")
         self.lbl_layer_status.setObjectName("MutedLabel")
         self.lbl_layer_status.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.lbl_layer_status)
@@ -362,8 +363,8 @@ class MainWindow(QMainWindow):
             f"color:#9BA3B8; letter-spacing:2.4px;'>{__app_name__}</div>"
             f"<div style='font-size:10px; color:#5F677A; letter-spacing:3.6px; margin-top:3px;'>REFERENCE STUDIO</div>"
             f"<div style='font-size:12px; color:#5A6275; margin-top:14px; line-height:1.5;'>"
-            f"Перетащите изображения с диска или напрямую из браузера (Pinterest, ArtStation, WebP)<br>"
-            f"Нажмите <b>Ctrl+V</b> для вставки • <b>I</b> для пипетки • <b>F</b> для создания фрейма"
+            f"{tr('empty_hint_line1')}<br>"
+            f"{tr('empty_hint_line2')}"
             f"</div></div>",
             self,
         )
@@ -601,7 +602,7 @@ class MainWindow(QMainWindow):
     def set_always_on_top(self, enabled: bool):
         self.always_on_top = enabled
         self._apply_window_flags()
-        self._show_toast("Поверх всех окон: ВКЛ" if enabled else "Поверх всех окон: ВЫКЛ", "info")
+        self._show_toast(tr("toast_pin_on") if enabled else tr("toast_pin_off"), "info")
 
     def set_frameless_mode(self, enabled: bool):
         self.is_frameless = enabled
@@ -610,7 +611,7 @@ class MainWindow(QMainWindow):
         self._apply_window_flags()
         self._reposition_overlays()
         if enabled:
-            self._show_toast("Безрамочный режим (тяните за верхнюю панель)", "info")
+            self._show_toast(tr("toast_frameless_on"), "info")
 
     def _apply_window_flags(self):
         geo = self.geometry()
@@ -641,7 +642,7 @@ class MainWindow(QMainWindow):
     def _on_color_picked(self, swatch: ColorSwatch, as_rgb: bool):
         self.drawer.palette_panel.on_color_picked(swatch, as_rgb)
         txt = swatch.rgb_str if as_rgb else swatch.hex_color.upper()
-        self._show_toast(f"Скопировано: {txt} (добавлено в мини-палитру)", "color", swatch.hex_color)
+        self._show_toast(tr("toast_color_copied", txt=txt), "color", swatch.hex_color)
 
     def _on_active_board_changed(self, prev_board_id: str, new_board_id: str):
         # Save outgoing board's camera (zoom + center)
@@ -677,7 +678,7 @@ class MainWindow(QMainWindow):
         )
         self.lbl_layer_status.setText(
             f"<span style='color:{Palette.TEXT_PRIMARY}; font-weight:600;'>{lyr.name}</span>"
-            f"<span style='color:{Palette.TEXT_MUTED};'>  •  {len(active_items)} эл.</span>"
+            f"<span style='color:{Palette.TEXT_MUTED};'>  •  {len(active_items)} {tr('hud_items_suffix')}</span>"
         )
         self.hud_pill.adjustSize()
         self._mark_dirty()
@@ -687,7 +688,7 @@ class MainWindow(QMainWindow):
         self.toast.move((self.width() - self.toast.width()) // 2, self.height() - self.toast.height() - 20)
 
     def _rename_frame_dialog(self, frame: FrameItem):
-        name, ok = QInputDialog.getText(self, "Переименовать фрейм", "Название фрейма:", text=frame.title)
+        name, ok = QInputDialog.getText(self, tr("dlg_rename_frame_title"), tr("dlg_rename_frame_label"), text=frame.title)
         if ok and name.strip():
             frame.set_title(name.strip())
             self.scene.structureChanged.emit()
@@ -711,8 +712,8 @@ class MainWindow(QMainWindow):
         if self.scene.items_by_id:
             ans = QMessageBox.question(
                 self,
-                "Новая доска",
-                "Очистить текущую доску и создать новую?",
+                tr("dlg_new_board_title"),
+                tr("dlg_new_board_msg"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if ans != QMessageBox.StandardButton.Yes:
@@ -730,7 +731,7 @@ class MainWindow(QMainWindow):
     def import_images_dialog(self):
         paths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Добавить референсы",
+            tr("dlg_import_title"),
             "",
             "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.jfif);;All Files (*)",
         )
@@ -746,16 +747,16 @@ class MainWindow(QMainWindow):
             save_project(self.scene, self.current_file, view_state=vstate)
             self._dirty = False
             self._update_title()
-            self._show_toast(f"Сохранено: {os.path.basename(self.current_file)}", "success")
+            self._show_toast(tr("toast_saved", name=os.path.basename(self.current_file)), "success")
             return True
         except Exception as err:
-            self._show_toast(f"Ошибка сохранения: {err}", "error")
+            self._show_toast(tr("toast_save_error", err=err), "error")
             return False
 
     def save_board_as(self) -> bool:
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Сохранить проект LuminaRef",
+            tr("dlg_save_title"),
             self.current_file or "board.lref",
             "LuminaRef Board (*.lref);;SQLite Ref Board (*.aref *.bee)",
         )
@@ -767,7 +768,7 @@ class MainWindow(QMainWindow):
     def open_board_dialog(self):
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Открыть проект LuminaRef",
+            tr("dlg_open_title"),
             "",
             "LuminaRef Boards (*.lref *.aref *.bee);;All Files (*)",
         )
@@ -787,9 +788,9 @@ class MainWindow(QMainWindow):
                 self.view.centerOn(float(vstate.get("cx", 0)), float(vstate.get("cy", 0)))
             else:
                 self.view.fit_content()
-            self._show_toast(f"Открыто: {os.path.basename(path)}", "success")
+            self._show_toast(tr("toast_opened", name=os.path.basename(path)), "success")
         except Exception as err:
-            self._show_toast(f"Ошибка открытия: {err}", "error")
+            self._show_toast(tr("toast_open_error", err=err), "error")
         finally:
             self._suppress_dirty = False
 
@@ -805,12 +806,12 @@ class MainWindow(QMainWindow):
             return
 
         box = QMessageBox(self)
-        box.setWindowTitle("Несохранённые изменения")
+        box.setWindowTitle(tr("dlg_unsaved_title"))
         box.setIcon(QMessageBox.Icon.Question)
-        box.setText("Сохранить изменения перед выходом?")
-        btn_yes = box.addButton("Да", QMessageBox.ButtonRole.AcceptRole)
-        btn_no = box.addButton("Нет", QMessageBox.ButtonRole.DestructiveRole)
-        btn_cancel = box.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+        box.setText(tr("dlg_unsaved_msg"))
+        btn_yes = box.addButton(tr("btn_yes"), QMessageBox.ButtonRole.AcceptRole)
+        btn_no = box.addButton(tr("btn_no"), QMessageBox.ButtonRole.DestructiveRole)
+        btn_cancel = box.addButton(tr("btn_cancel"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(btn_yes)
         box.exec()
 
